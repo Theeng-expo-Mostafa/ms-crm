@@ -1,0 +1,321 @@
+/* src/web/styles/shell.css */
+/* Application shell responsive layout and glass UI components */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-family);
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  min-height: 100vh;
+  display: flex;
+  overflow-x: hidden;
+}
+
+/* RTL / LTR logical layout */
+html[dir="rtl"] {
+  direction: rtl;
+}
+html[dir="ltr"] {
+  direction: ltr;
+}
+
+#app-container {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 280px;
+  background: var(--bg-surface);
+  border-inline-end: 1px solid var(--border-glass);
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 1rem;
+  overflow-y: auto;
+  flex-shrink: 0;
+  backdrop-filter: var(--backdrop-blur);
+}
+
+.brand-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border-glass);
+  margin-bottom: 1rem;
+}
+
+.brand-logo {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--accent-purple), var(--highlight-amber));
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  color: white;
+  box-shadow: 0 0 16px var(--accent-purple-glow);
+}
+
+.brand-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.tenant-badge {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* Navigation */
+.nav-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+  font-size: 0.95rem;
+  border: 1px solid transparent;
+}
+
+.nav-link:hover {
+  background: var(--bg-glass-hover);
+  color: var(--text-primary);
+}
+
+.nav-link.active {
+  background: rgba(139, 92, 246, 0.15);
+  color: var(--accent-purple);
+  border-color: rgba(139, 92, 246, 0.3);
+  font-weight: 600;
+}
+
+/* Accordion toggles */
+.menu-accordion-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.95rem;
+  transition: all var(--transition-fast);
+}
+
+.menu-accordion-toggle:hover {
+  background: var(--bg-glass-hover);
+  color: var(--text-primary);
+}
+
+.menu-accordion-items {
+  display: none;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-inline-start: 1rem;
+  margin-top: 0.35rem;
+  border-inline-start: 1px solid var(--border-glass);
+  padding-inline-start: 0.5rem;
+}
+
+.menu-accordion-items.expanded {
+  display: flex;
+}
+
+.submenu-link {
+  padding: 0.45rem 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.submenu-link:hover {
+  color: var(--text-primary);
+  background: var(--bg-glass-hover);
+}
+
+.submenu-link.active {
+  color: var(--accent-purple);
+  font-weight: 600;
+}
+
+/* Main Content Area */
+.main-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: radial-gradient(circle at 80% 20%, rgba(139, 92, 246, 0.05), transparent 40%),
+              radial-gradient(circle at 20% 80%, rgba(245, 158, 11, 0.03), transparent 40%);
+}
+
+.top-navbar {
+  height: 64px;
+  border-bottom: 1px solid var(--border-glass);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  background: rgba(17, 17, 24, 0.4);
+  backdrop-filter: var(--backdrop-blur);
+}
+
+.top-navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.btn-locale {
+  background: var(--bg-glass-card);
+  border: 1px solid var(--border-glass);
+  color: var(--text-primary);
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+  transition: all var(--transition-fast);
+}
+
+.btn-locale:hover {
+  border-color: var(--accent-purple);
+}
+
+.btn-logout {
+  background: transparent;
+  border: 1px solid var(--border-glass);
+  color: var(--text-muted);
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+  transition: all var(--transition-fast);
+}
+
+.btn-logout:hover {
+  color: var(--status-error);
+  border-color: var(--status-error);
+}
+
+.content-pane {
+  flex: 1;
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+/* Mobile menu trigger */
+.btn-mobile-menu {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  background: var(--bg-glass-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+/* Inbox two-panel layout */
+.inbox-layout {
+  display: flex;
+  gap: 1.5rem;
+  height: 100%;
+}
+
+.inbox-list-panel {
+  width: 380px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+}
+
+/* Glass Card */
+.glass-panel {
+  background: var(--bg-glass-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  backdrop-filter: var(--backdrop-blur);
+}
+
+/* Mobile responsive drawer */
+@media (max-width: 768px) {
+  .sidebar {
+    display: none;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 100;
+    height: 100%;
+    box-shadow: 0 0 32px rgba(0, 0, 0, 0.8);
+  }
+  .sidebar.mobile-open {
+    display: flex;
+  }
+  .btn-mobile-menu {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 640px) {
+  .content-pane {
+    padding: 1rem;
+  }
+  .top-navbar {
+    padding: 0 1rem;
+  }
+  .inbox-layout {
+    flex-direction: column;
+  }
+  .inbox-list-panel {
+    width: 100%;
+    max-height: 40%;
+  }
+}
+
+@media (max-width: 480px) {
+  .top-navbar-actions {
+    gap: 0.5rem;
+  }
+  #user-display-name {
+    display: none;
+  }
+  .btn-locale,
+  .btn-logout {
+    padding: 0.35rem 0.6rem;
+    font-size: 0.8rem;
+  }
+}

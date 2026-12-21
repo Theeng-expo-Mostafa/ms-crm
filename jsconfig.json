@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "allowJs": true,
+    "skipLibCheck": true,
+    "exactOptionalPropertyTypes": false
+  },
+  "include": [
+    "src/**/*.js",
+    "tests/**/*.js",
+    "scripts/**/*.js"
+  ],
+  "exclude": [
+    "node_modules",
+    "_references",
+    "data",
+    "deploy",
+    "graphify-out",
+    ".specify",
+    ".agents",
+    ".opencode"
+  ]
+}

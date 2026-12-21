@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="__LANG__" dir="__DIR__">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MS - CRM | النظام الموحد للعملاء والذكاء الاصطناعي</title>
+  <link rel="stylesheet" href="/static/styles/tokens.css">
+  <link rel="stylesheet" href="/static/styles/shell.css">
+</head>
+<body>
+  <div id="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-header">
+        <div class="brand-logo">MS</div>
+        <div>
+          <div class="brand-title">MS - CRM</div>
+          <div class="tenant-badge" id="lbl-tenant-slug"></div>
+        </div>
+      </div>
+      <div id="sidebar-nav-container"></div>
+    </aside>
+
+    <!-- Main Container -->
+    <div class="main-wrapper">
+      <header class="top-navbar">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+          <button type="button" class="btn-mobile-menu" id="btn-toggle-sidebar" aria-expanded="false" aria-controls="sidebar">
+            <span aria-hidden="true">☰</span>
+          </button>
+          <h2 id="view-title" style="font-size: 1.15rem; font-weight: 700;"></h2>
+          <span id="sse-status-indicator" style="font-size: 0.75rem; color: var(--status-online); display: flex; align-items: center; gap: 0.35rem;">
+            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--status-online);"></span>
+            <span id="sse-status-text"></span>
+          </span>
+        </div>
+
+        <div class="top-navbar-actions">
+          <span id="user-display-name" style="font-size: 0.9rem; color: var(--text-secondary);"></span>
+          <button type="button" class="btn-locale" id="btn-toggle-lang">English</button>
+          <button type="button" class="btn-logout" id="btn-logout"></button>
+        </div>
+      </header>
+
+      <main class="content-pane" id="main-content">
+        <div class="glass-panel" style="text-align: center; padding: 3rem;">
+          <p id="lbl-loading" style="color: var(--text-muted);"></p>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="/static/shell.js"></script>
+</body>
+</html>

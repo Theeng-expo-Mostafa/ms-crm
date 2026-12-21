@@ -1,0 +1,8 @@
+_references/
+node_modules/
+data/
+docs/books/
+.agents/
+.opencode/
+.specify/
+tests/

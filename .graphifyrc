@@ -1,0 +1,4 @@
+# Graphify project configuration for MS - CRM
+viz_node_limit=0
+query_budget=4000
+query_depth=3

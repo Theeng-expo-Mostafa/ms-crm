@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  check-and-unit:
+    name: Typecheck & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run checkJs verification
+        run: npm run check
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+  docker-build-verify:
+    name: Docker Build & Compose Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build root Dockerfile
+        run: docker build -t ms-crm:root -f Dockerfile .
+
+      - name: Build deploy/Dockerfile
+        run: docker build -t ms-crm:deploy -f deploy/Dockerfile .
+
+      - name: Build deploy/postgres.Dockerfile
+        run: docker build -t ms-crm-pg:test -f deploy/postgres.Dockerfile .
+
+      - name: Smoke test docker-compose.prod.yml
+        env:
+          MS_CRM_DB_PASSWORD: ci_ephemeral_pg_password_2026
+          MS_CRM_ORIGIN: http://localhost:3000
+          MS_CRM_ACTIVE_KEY_ID: ci-k1
+          MS_CRM_ENCRYPTION_KEYS: '{"ci-k1":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}'
+          MS_CRM_AUTO_MIGRATE: "true"
+          MS_CRM_MIGRATION_STRICT_VERSION: "true"
+        run: |
+          docker compose -f deploy/docker-compose.prod.yml up -d --build
+          healthy=0
+          for i in $(seq 1 30); do
+            body="$(curl -fsS http://127.0.0.1:3000/health 2>/dev/null || true)"
+            if echo "$body" | grep -q '"status":"ok"'; then
+              echo "Health check OK on attempt $i: $body"
+              healthy=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$healthy" -ne 1 ]; then
+            echo "Health check failed. Dumping logs:"
+            docker compose -f deploy/docker-compose.prod.yml ps
+            docker compose -f deploy/docker-compose.prod.yml logs --no-color
+            exit 1
+          fi
+          curl -fsS -o /dev/null -w "GET /login -> HTTP %{http_code}\n" http://127.0.0.1:3000/login
+          table_count="$(docker exec ms_crm_postgres psql -U ms_crm_owner -d ms_crm_db -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'crm';")"
+          echo "CRM schema tables created: $table_count"
+          test "$table_count" -gt 0
+          docker exec ms_crm_postgres psql -U ms_crm_owner -d ms_crm_db -tAc "SELECT extname FROM pg_extension WHERE extname = 'vector';" | grep -qx "vector"
+          echo "pgvector extension verified."
+
+      - name: Tear down compose stack
+        if: always()
+        env:
+          MS_CRM_DB_PASSWORD: ci_ephemeral_pg_password_2026
+          MS_CRM_ENCRYPTION_KEYS: '{"ci-k1":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}'
+        run: docker compose -f deploy/docker-compose.prod.yml down -v

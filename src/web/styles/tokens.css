@@ -1,0 +1,44 @@
+/* src/web/styles/tokens.css */
+/* Dark Glassmorphism tokens inspired by reference-ui.html/index.html */
+
+:root {
+  --bg-base: #0A0A0F;
+  --bg-surface: #111118;
+  --bg-glass: rgba(17, 17, 24, 0.75);
+  --bg-glass-card: rgba(25, 25, 36, 0.65);
+  --bg-glass-hover: rgba(35, 35, 50, 0.75);
+
+  --accent-purple: #8B5CF6;
+  --accent-purple-glow: rgba(139, 92, 246, 0.25);
+  --highlight-amber: #F59E0B;
+  --highlight-amber-glow: rgba(245, 158, 11, 0.25);
+
+  --status-online: #10B981;
+  --status-offline: #6B7280;
+  --status-error: #EF4444;
+
+  --text-primary: #F9FAFB;
+  --text-secondary: #D1D5DB;
+  --text-muted: #9CA3AF;
+
+  --border-glass: rgba(255, 255, 255, 0.08);
+  --border-focus: rgba(139, 92, 246, 0.5);
+
+  --font-family: "Cairo", "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  --backdrop-blur: blur(16px);
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
