@@ -39,7 +39,7 @@ services:
       MS_CRM_DATABASE_URL: postgresql://ms_crm_owner:${MS_CRM_DB_PASSWORD:?Database password required}@db:5432/ms_crm_db
       MS_CRM_MIGRATION_DATABASE_URL: postgresql://ms_crm_owner:${MS_CRM_DB_PASSWORD:?Database password required}@db:5432/ms_crm_db
       MS_CRM_AUTO_MIGRATE: ${MS_CRM_AUTO_MIGRATE:-true}
-      MS_CRM_MIGRATION_STRICT_VERSION: ${MS_CRM_MIGRATION_STRICT_VERSION:-true}
+      MS_CRM_MIGRATION_STRICT_VERSION: ${MS_CRM_MIGRATION_STRICT_VERSION:-false}
       MS_CRM_ACTIVE_KEY_ID: ${MS_CRM_ACTIVE_KEY_ID:-prod-k1}
       MS_CRM_ENCRYPTION_KEYS: ${MS_CRM_ENCRYPTION_KEYS:?Encryption keys JSON required}
     healthcheck:

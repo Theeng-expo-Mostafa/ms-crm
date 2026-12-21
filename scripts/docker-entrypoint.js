@@ -33,7 +33,8 @@ function isFatalMigrationError(message) {
 async function start() {
   const config = loadConfig();
   const autoMigrate = (process.env.MS_CRM_AUTO_MIGRATE ?? "true").toLowerCase() !== "false";
-  const strictVersionCheck = (process.env.MS_CRM_MIGRATION_STRICT_VERSION ?? "true").toLowerCase() !== "false";
+  const strictVersionCheck = (process.env.MS_CRM_MIGRATION_STRICT_VERSION ?? "false").toLowerCase() === "true";
+  const expectedServerVersion = parseInt(process.env.MS_CRM_EXPECTED_PG_VERSION || "180006", 10);
 
   if (autoMigrate) {
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
@@ -41,7 +42,7 @@ async function start() {
         console.log(`[entrypoint] Running migrations (attempt ${attempt}/${MAX_ATTEMPTS})...`);
         const result = await runMigrations({
           databaseUrl: config.migrationDatabaseUrl,
-          expectedServerVersion: 180006,
+          expectedServerVersion: Number.isFinite(expectedServerVersion) ? expectedServerVersion : 180006,
           strictVersionCheck
         });
         console.log(

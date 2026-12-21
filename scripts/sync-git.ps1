@@ -29,8 +29,8 @@ function Show-StatusSummary {
         git rev-parse --verify $upstream *> $null
         if ($LASTEXITCODE -eq 0) {
             $counts = (git rev-list --left-right --count "$upstream...HEAD").Trim() -split "\s+"
-            Write-Host "Behind origin/$CurrentBranch : $($counts[0]) commit(s)"
-            Write-Host "Ahead of origin/$CurrentBranch: $($counts[1]) commit(s)"
+            Write-Host "Behind origin/${CurrentBranch} : $($counts[0]) commit(s)"
+            Write-Host "Ahead of origin/${CurrentBranch}: $($counts[1]) commit(s)"
         } else {
             Write-Host "No remote tracking branch $upstream yet." -ForegroundColor Yellow
         }
