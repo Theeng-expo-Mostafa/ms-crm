@@ -16,6 +16,7 @@ import { createWaAdminRoutes } from "./routes/wa-admin.js";
 import { createWaSessionsRoutes } from "./routes/wa-sessions.js";
 import { createWaChatsRoutes, createWaIntegrationRoutes } from "./routes/wa-chats.js";
 import { createWaIngressRoutes } from "./routes/wa-ingress.js";
+import { createMemoryRoutes } from "./routes/memory.js";
 import { createBaileysEngine } from "../channels/baileys-engine.js";
 import { MetaWhatsAppAdapter } from "../channels/meta-whatsapp.js";
 import { InstagramAdapter } from "../channels/instagram.js";
@@ -34,6 +35,7 @@ import { jsonError } from "./transport.js";
  * @param {Record<string, import('../../application/ports/channel.port.js').ChannelPort>} [params.channelAdapters]
  * @param {import('../../application/ports/wa-gateway.port.js').IDeterministicGuard} [params.deterministicGuard]
  * @param {import('../../application/ports/wa-gateway.port.js').IClock} [params.clock]
+ * @param {import('../../application/ports/memory.port.js').MemoryVectorPort} [params.vectorPort]
  * @returns {Hono}
  */
 export function createApp({
@@ -48,11 +50,24 @@ export function createApp({
     tiktok: new TikTokAdapter()
   },
   deterministicGuard,
-  clock
+  clock,
+  vectorPort
 }) {
   const app = new Hono();
 
-  app.use("/api/*", bodyLimit({ maxSize: 16384, onError: c => jsonError(c, "PAYLOAD_TOO_LARGE", 413) }));
+  const memoryIngestBodyLimit = bodyLimit({ maxSize: 131072, onError: (c) => jsonError(c, "PAYLOAD_TOO_LARGE", 413) });
+  const globalApiBodyLimit = bodyLimit({ maxSize: 16384, onError: (c) => jsonError(c, "PAYLOAD_TOO_LARGE", 413) });
+  const isMemoryIngestPost = (/** @type {import('hono').Context} */ c) =>
+    c.req.method.toUpperCase() === "POST" && /^\/api\/memory\/datasets\/[0-9a-f-]{36}\/documents$/i.test(c.req.path);
+
+  app.use("/api/memory/datasets/*/documents", async (c, next) => {
+    if (isMemoryIngestPost(c)) return memoryIngestBodyLimit(c, next);
+    return globalApiBodyLimit(c, next);
+  });
+  app.use("/api/*", async (c, next) => {
+    if (isMemoryIngestPost(c)) return next();
+    return globalApiBodyLimit(c, next);
+  });
 
   // Global Session and Security Middleware for protected routes
   app.use("*", sessionMiddleware({ sql, configuredOrigin: config.origin }));
@@ -76,6 +91,9 @@ export function createApp({
   app.route("/api/wa/chats", createWaChatsRoutes({ sql, channelAdapters, deterministicGuard, clock, publishEvent: (orgId, ev, d) => eventsBus.publish(orgId, ev, d) }));
   app.route("/api/wa-integrations", createWaIntegrationRoutes({ sql, channelAdapters }));
   app.route("/hooks/providers", createWaIngressRoutes({ sql, channelAdapters, publishEvent: (orgId, ev, d) => eventsBus.publish(orgId, ev, d) }));
+
+  // Mount Spec 004 Memory & GraphRAG Router
+  app.route("/api/memory", createMemoryRoutes({ sql, vectorPort, publishEvent: (orgId, ev, d) => eventsBus.publish(orgId, ev, d) }));
 
   // Global 404 handler for API routes
   app.notFound((c) => {

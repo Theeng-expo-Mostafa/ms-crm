@@ -8,7 +8,7 @@ export class EventsClient {
    *
    * @param {Object} handlers
    * @param {() => void} [handlers.onReady]
-   * @param {(data: { resource: string, id: string }) => void} [handlers.onChange]
+   * @param {(data: { event?: string, resource: string, id: string, [key: string]: any }) => void} [handlers.onChange]
    * @param {(err: any) => void} [handlers.onError]
    * @returns {() => void} Close function
    */
@@ -22,11 +22,22 @@ export class EventsClient {
     es.addEventListener("crm.changed", (e) => {
       try {
         const payload = JSON.parse(e.data);
-        onChange?.(payload);
+        onChange?.({ event: "crm.changed", ...payload });
       } catch {
         // Ignore parse error
       }
     });
+
+    for (const memEvent of ["memory.dataset_updated", "memory.graph_grew", "memory.pipeline_run"]) {
+      es.addEventListener(memEvent, (e) => {
+        try {
+          const payload = JSON.parse(e.data || "{}");
+          onChange?.({ event: memEvent, resource: "memory", ...payload });
+        } catch {
+          onChange?.({ event: memEvent, resource: "memory", id: "" });
+        }
+      });
+    }
 
     es.onerror = async (err) => {
       onError?.(err);

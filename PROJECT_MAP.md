@@ -4,7 +4,7 @@
 **المالك المشرف:** الأستاذ مصطفى السيد  
 **مسار العمل:** `E:\web site + n8n\WhatsApp\MS - CRM`  
 **تاريخ التحديث:** 2026-12-25  
-**المرحلة الحالية:** **Spec 003 (Reference Cloning & Blueprint — `vocero-crm v2.18.0`, `OpenWA v0.41.5`, `Cognee v1.6.19`) مكتملة على فرع `agent/spec-003-reference-cloning` تحت الدستور `v1.1.0` (DDIA + Clean Architecture). `n8n-workflows/` مؤجل إلى Spec 007. جاهز للانتقال إلى Spec 004.**
+**المرحلة الحالية:** **Spec 004 (Cognee Memory, GraphRAG & Pure Canvas 2D Mindmap) مكتملة ومحققة 100% على فرع `agent/spec-004-memory-graphrag` (18 ترحيلاً، 40 جدولاً أساسياً، 99/99 اختباراً ناجحاً، ذاكرة إقلاع 45.2 MB RSS). جاهز لـ PR #3 وCI ثم Spec 005.**
 
 ---
 
@@ -441,5 +441,34 @@
 2. **Spec 005:** `OpenWA v0.41.5` ربط Baileys/Meta الحقيقي + LID/Idempotency/Batches/Outbox + ترقية الـ 11 شاشة (`018`).
 3. **Spec 006:** `vocero-crm v2.18.0` تكافؤ الـ CRM الكامل (`/inbox` ثلاثي الأعمدة، `/agent`, `/lab`, `/settings/*`, `/bookings`, `/results`) + الصقل البصري (`gsap`, `fonts/`, `/favicon.ico`, شارة SSE) (`019`–`020`).
 4. **Spec 007 (مؤجل):** `n8n-workflows` (عقل الوكيل، البافر، Watchdog، ومستورد العمليات) بعد إرفاق النسخ المحدّثة.
+
+---
+
+## [SPEC_004_MEMORY_GRAPHRAG] (2026-12-25 — Branch `agent/spec-004-memory-graphrag`)
+
+### 1. قاعدة البيانات والترحيلات (`016`–`017` — DDIA Forward-Only)
+- الترحيلات `000`–`015` لم تُمس مطلقاً.
+- **`016_memory_pipeline_vector_outbox.sql`:** توسعة `memory.datasets`/`documents`/`document_chunks` (عمود `search_tsv tsvector GENERATED ALWAYS AS (to_tsvector('simple', body)) STORED` + فهرس GIN ثنائي اللغة)/`session_turns`، وإضافة **`memory.pipeline_runs`** و**`memory.vector_index_outbox`** (`SKIP LOCKED` + `lease_epoch` لمنع Dual Writes).
+- **`017_memory_graph_metrics_skills.sql`:** توسعة `memory.graph_nodes`/`graph_edges`/`skills`/`memory_api_keys` وإضافة **`memory.dataset_graph_metrics`**.
+- **إجمالي القاعدة:** **18 ترحيلاً — 40 جدولاً أساسياً** (`crm`: 20، `wa_engine`: 9، `memory`: 11) على PostgreSQL `18.6` (`180006`).
+
+### 2. الباك إند والواجهة (Clean Architecture + Pure Vanilla HTML5/CSS3/JS/Canvas 2D)
+- **SpecKit:** `specs/004-memory-graphrag/{spec,plan,research,data-model,quickstart,tasks}.md` + `contracts/{api,ui}.md`.
+- **النطاق والمنافذ وحالات الاستخدام:** `src/domain/memory/{chunker,metrics}.js` (صفر `Date.now()` / `node:crypto`)، `src/application/ports/memory.port.js`، `src/application/use-cases/memory-{datasets,graph,search,sessions-skills}.js`.
+- **المحولات والمسارات:** `src/infrastructure/db/repositories/memory.js` (`ingestDocumentTx` ذري بلا Dual Writes)، `src/infrastructure/memory/postgres-graph.js` (`WITH RECURSIVE ... CYCLE`)، `src/infrastructure/memory/vector-lancedb.js` (تحميل كسول ديناميكي فقط)، `src/infrastructure/http/routes/memory.js` (حد `128 KiB` لرفع المستندات، `16 KiB` لبقية `/api/*`، وبث SSE `memory.dataset_updated`/`memory.graph_grew`/`memory.pipeline_run`).
+- **الشاشات الـ 7 (`ar` RTL / `en` LTR):** `memory-{overview,datasets,graph,canvas,search,sessions,skills,integrations}.js` (بدون أي React/Mantine/Upsell Cards؛ محرك **HTML5 Canvas 2D Mindmap** نقي مع `Cluster Hulls`, `Filaments`, `Minimap`, `Inspector`, تتبع المسار `Shift+Click`, وتحليل الأثر) + إضافة `src/web/favicon.svg`.
+
+### 3. إصلاحات المراجعة النهائية (Coordinator Audit)
+1. تفعيل مصادقة `X-API-Key: mscrm_mem_*` الضيقة والآمنة على `POST /api/memory/search` فقط (مقيّدة بـ `datasetId` و`revoked_at`/`expires_at`/`scopes`؛ التعديلات تبقى cookie+CSRF+`OWNER` فقط) لتطابق مثال `cURL` في `/memory/integrations`.
+2. إخفاء الـ Minimap المتداخلة داخل معاينة `/memory/overview` (`showMinimap: false`).
+3. تقليل تزاحم تسميات الروابط على لوحة `Canvas 2D Mindmap` (إظهار حتى 6 تسميات فقط للمسار أو عند التحويم/التكبير).
+4. حذف الشرط الميت (`|| true`) في `src/domain/memory/metrics.js`.
+
+### 4. نتائج التحقق النهائي وGraphify (2026-12-25)
+- `npm run check`: **PASS** (`0` errors)
+- **99/99 اختباراً ناجحاً بصفر فشل:** `test:unit` **35/35** · `test:db` **15/15** · `test:wa-db` **15/15** · `test:memory-db` **6/6** · `test:http` **15/15** · `test:wa-http` **7/7** · `test:memory-http` **6/6** (شاملاً اختبارات `X-API-Key` الجديدة).
+- `npm run verify:quickstart`: **PASS** (PG `180006`، **40 جدولاً**، Startup RSS **45.2 MB** < 80 MB، إغلاق رشيق `SIGTERM` `0`).
+- **الفحص الحي بالمتصفح المدمج:** كل الشاشات الـ 7 تم فحصها في `ar` RTL و`en` LTR بصفر أخطاء console/page/HTTP >= 400.
+- **Graphify (`graphify update .`):** **1,244 nodes · 2,425 edges · 86 communities**.
 
 

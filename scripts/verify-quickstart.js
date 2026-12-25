@@ -32,8 +32,8 @@ async function run() {
       AND table_type = 'BASE TABLE';
   `;
   console.log(`[DB] Preserved Tables Count     : ${tableCount.count} tables across crm, wa_engine, memory`);
-  if (tableCount.count !== 37) {
-    throw new Error(`Expected exactly 37 tables baseline, got ${tableCount.count}`);
+  if (tableCount.count !== 40) {
+    throw new Error(`Expected exactly 40 tables baseline, got ${tableCount.count}`);
   }
   await sql.end();
 

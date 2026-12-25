@@ -204,3 +204,45 @@ test("Baileys Isolation: No static import of Baileys; only dynamic import allowe
     }
   }
 });
+
+test("Clean Architecture: Memory domain layer has zero Date.now() and zero node:crypto", () => {
+  const memDomainFiles = getAllFiles(path.resolve("src/domain/memory"));
+  assert.ok(memDomainFiles.length > 0, "Memory domain files must exist");
+  for (const file of memDomainFiles) {
+    const rawContent = fs.readFileSync(file, "utf8");
+    const codeOnly = rawContent.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "");
+    assert.strictEqual(
+      /\bDate\.now\(\)/.test(codeOnly),
+      false,
+      `Memory domain file ${path.basename(file)} must not call Date.now() directly.`
+    );
+    assert.strictEqual(
+      /from\s+["']node:crypto["']/.test(codeOnly),
+      false,
+      `Memory domain file ${path.basename(file)} must not import node:crypto.`
+    );
+  }
+});
+
+test("LanceDB Isolation: No static import of @lancedb/lancedb; only dynamic import allowed in vector-lancedb.js", () => {
+  const srcFiles = getAllFiles(path.resolve("src"));
+  for (const file of srcFiles) {
+    const content = fs.readFileSync(file, "utf8");
+    const normalizedPath = file.replace(/\\/g, "/");
+
+    const staticImportPattern = /import\s+.*from\s+["']@lancedb\/lancedb["']/;
+    assert.strictEqual(
+      staticImportPattern.test(content),
+      false,
+      `File ${path.basename(file)} contains static import of @lancedb/lancedb. Only dynamic import() is permitted.`
+    );
+
+    if (content.includes("@lancedb/lancedb")) {
+      assert.ok(
+        normalizedPath.endsWith("src/infrastructure/memory/vector-lancedb.js"),
+        `File ${path.basename(file)} must not reference @lancedb/lancedb; only vector-lancedb.js is permitted.`
+      );
+    }
+  }
+});
+

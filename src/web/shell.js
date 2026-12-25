@@ -26,12 +26,23 @@ import { renderWaInfrastructureView } from "./modules/wa-infrastructure.js";
 import { renderWaAddOnsView } from "./modules/wa-add-ons.js";
 import { renderWaAuditLogsView } from "./modules/wa-audit-logs.js";
 
+// Import Spec 004 Memory & GraphRAG views
+import { renderMemoryOverviewView } from "./modules/memory-overview.js";
+import { renderMemoryDatasetsView } from "./modules/memory-datasets.js";
+import { renderMemoryGraphView } from "./modules/memory-graph.js";
+import { renderMemorySearchView } from "./modules/memory-search.js";
+import { renderMemorySessionsView } from "./modules/memory-sessions.js";
+import { renderMemorySkillsView } from "./modules/memory-skills.js";
+import { renderMemoryIntegrationsView } from "./modules/memory-integrations.js";
+
 /** @type {'ar' | 'en'} */
 let currentLocale = document.documentElement.lang === "en" ? "en" : "ar";
 let currentUser = null;
 let currentOrg = null;
 let refreshRunning = false;
 let refreshQueued = false;
+/** @type {(() => void) | null} */
+let activeViewCleanup = null;
 
 async function init() {
   // 1. Fetch authenticated session
@@ -94,12 +105,17 @@ async function init() {
     onReady: () => {
       const indicator = document.getElementById("sse-status-indicator");
       if (indicator) {
-        indicator.innerHTML = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--status-online);"></span><span>${currentLocale === "ar" ? "متصل" : "Live"}</span>`;
+        indicator.innerHTML = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--status-online);"></span><span>${t(currentLocale, "common.live")}</span>`;
       }
-      requestRefresh();
+      if (!window.location.pathname.startsWith("/memory/")) {
+        requestRefresh();
+      }
     },
-    onChange: () => {
-      // Invalidation event arrived; refetch the active view.
+    onChange: (payload) => {
+      const path = window.location.pathname;
+      const isMemEvent = Boolean(payload?.event?.startsWith("memory."));
+      if (path.startsWith("/memory/") && !isMemEvent) return;
+      if (path === "/memory/graph") return;
       requestRefresh();
     },
     onError: () => {
@@ -172,6 +188,15 @@ async function renderActiveView(path) {
   const title = document.getElementById("view-title");
   if (!content || !title) return;
 
+  if (activeViewCleanup) {
+    try {
+      activeViewCleanup();
+    } catch { /* Ignore cleanup errors */ }
+    activeViewCleanup = null;
+  }
+
+  content.classList.toggle("memory-graph-pane", path === "/memory/graph");
+
   if (path === "/inbox") {
     title.textContent = t(currentLocale, "inbox.title");
     await renderInboxView(content, currentLocale);
@@ -220,28 +245,34 @@ async function renderActiveView(path) {
   } else if (path === "/whatsapp/audit-logs") {
     title.textContent = t(currentLocale, "wa_audit_logs.title");
     await renderWaAuditLogsView(content, currentLocale);
+  } else if (path === "/memory/overview") {
+    title.textContent = t(currentLocale, "memory_overview.title");
+    activeViewCleanup = await renderMemoryOverviewView(content, currentLocale);
+  } else if (path === "/memory/datasets") {
+    title.textContent = t(currentLocale, "memory_datasets.title");
+    await renderMemoryDatasetsView(content, currentLocale);
+  } else if (path === "/memory/graph") {
+    title.textContent = t(currentLocale, "memory_graph.title");
+    activeViewCleanup = await renderMemoryGraphView(content, currentLocale);
+  } else if (path === "/memory/search") {
+    title.textContent = t(currentLocale, "memory_search.title");
+    await renderMemorySearchView(content, currentLocale);
+  } else if (path === "/memory/sessions") {
+    title.textContent = t(currentLocale, "memory_sessions.title");
+    await renderMemorySessionsView(content, currentLocale);
+  } else if (path === "/memory/skills") {
+    title.textContent = t(currentLocale, "memory_skills.title");
+    await renderMemorySkillsView(content, currentLocale);
+  } else if (path === "/memory/integrations") {
+    title.textContent = t(currentLocale, "memory_integrations.title");
+    await renderMemoryIntegrationsView(content, currentLocale);
   } else if (path.startsWith("/memory/")) {
-    title.textContent = t(currentLocale, "nav.memory_knowledge");
-    renderUpcomingModule(content, currentLocale, path);
+    title.textContent = t(currentLocale, "memory_overview.title");
+    activeViewCleanup = await renderMemoryOverviewView(content, currentLocale);
   } else {
     title.textContent = t(currentLocale, "inbox.title");
     await renderInboxView(content, currentLocale);
   }
-}
-
-/**
- * @param {HTMLElement} container
- * @param {'ar' | 'en'} locale
- * @param {string} path
- */
-function renderUpcomingModule(container, locale, path) {
-  container.innerHTML = `
-    <div class="glass-panel" style="text-align: center; padding: 4rem 2rem;">
-      <div style="font-size: 3rem; margin-bottom: 1rem;">🚀</div>
-      <h3 style="font-size: 1.35rem; margin-bottom: 0.5rem;">${t(locale, "common.upcoming_module")}</h3>
-      <p style="color: var(--text-muted); font-size: 0.95rem;">${t(locale, "common.upcoming_notice")} (${path})</p>
-    </div>
-  `;
 }
 
 init();

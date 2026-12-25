@@ -130,13 +130,13 @@ test("T009: Migration runner integrity and schema isolation", async (t) => {
     }
   });
 
-  await t.test("All 000-011 migrations apply and yield exactly 37 tables", async () => {
+  await t.test("All 000-017 migrations apply and yield exactly 40 tables", async () => {
     const result = await runMigrations({
       databaseUrl: testDbUrl,
       strictVersionCheck: false
     });
 
-    assert.ok(result.totalApplied >= 12, "All 12 migrations (000_schemas to 011_memory_graph) must be applied");
+    assert.ok(result.totalApplied >= 18, "All 18 migrations (000_schemas to 017_memory_graph_metrics_skills) must be applied");
 
     // Count all tables across the 3 schemas
     const tables = await sql`
@@ -147,15 +147,15 @@ test("T009: Migration runner integrity and schema isolation", async (t) => {
       ORDER BY table_schema, table_name;
     `;
 
-    assert.equal(tables.length, 37, `Expected exactly 37 tables across crm, wa_engine, memory; found ${tables.length}`);
+    assert.equal(tables.length, 40, `Expected exactly 40 tables across crm, wa_engine, memory; found ${tables.length}`);
 
-    // Verify per-schema counts: crm = 20, wa_engine = 9, memory = 8
+    // Verify per-schema counts: crm = 20, wa_engine = 9, memory = 11
     const crmTables = tables.filter((r) => r.table_schema === "crm");
     const waTables = tables.filter((r) => r.table_schema === "wa_engine");
     const memTables = tables.filter((r) => r.table_schema === "memory");
 
     assert.equal(crmTables.length, 20, `crm schema must have 20 tables; found ${crmTables.length}`);
     assert.equal(waTables.length, 9, `wa_engine schema must have 9 tables; found ${waTables.length}`);
-    assert.equal(memTables.length, 8, `memory schema must have 8 tables; found ${memTables.length}`);
+    assert.equal(memTables.length, 11, `memory schema must have 11 tables; found ${memTables.length}`);
   });
 });
