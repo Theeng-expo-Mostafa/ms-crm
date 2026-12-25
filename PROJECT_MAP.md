@@ -355,3 +355,42 @@
 - **العزل الخارجي:** مجلد المرجع `_references/vocero-crm` لم يُمس (قراءة فقط)، و`E:\Programs\cognee` معزول تماماً ومستقل 100%.
 - **نسخة PostgreSQL:** مطابقة حصرياً للإصدار **18.6** (`180006`).
 - **قواعد Clean Architecture:** صفر استيراد خارجي أو من أطر العمل في Domain و Ports، وطبقة التطبيق تستقبل المستودعات عبر الحقن الصريح `deps`.
+
+---
+
+## [CLOUD_DEV_QUALIFICATION_AND_REA_EVIDENCE] (2026-12-25 — Branch `agent/cloud-dev-setup`)
+
+### 1. تأهيل البيئة السحابية وحلول ما قبل Spec 003
+- **حزم `npm` المضافة في `package.json`:** `@whiskeysockets/baileys` (`^7.3.0`, كسول ديناميكي فقط), `@lancedb/lancedb` (`^0.42.1`), `qrcode` (`^1.5.4`), `zod` (`^4.6.7`).
+- **الترحيل غير الكاسر `015_wa_audit_truncate_trigger.sql`:** أضيف trigger الجملة `trg_prevent_wa_audit_logs_truncate` (`BEFORE TRUNCATE FOR EACH STATEMENT`) على `wa_engine.wa_audit_logs` مع الحفاظ التام على بصمات `000`–`014` والعدد الثابت **37 جدولاً**، وتحديث `tests/integration/wa-migrations.test.js` إلى 16 ترحيلاً.
+- **إصلاح `scripts/dev.ps1`:** عزل متغير `MS_CRM_ENV=test` حول تشغيل `scripts/seed-test.js` ثم استعادة `development` قبل `node src/main.js`.
+- **الأدوات المثبتة في البيئة السحابية:** `rea` CLI (`7.2.0`), `graphify` (`0.9.133` + `tree-sitter-sql 0.3.13`), `specify` (`1.5.1`), `google-chrome` (`REA_BROWSER_EXECUTABLE`), و `ms_crm_dev_pg` (`postgres:18.6-bookworm`, `180006`).
+
+### 2. نتائج التحقق الكامل (81/81 اختباراً ناجحاً 100% بصفر فشل)
+- `npm run check`: **PASS** (`0` أخطاء)
+- `npm run test:unit`: **29/29 PASS**
+- `npm run test:db`: **15/15 PASS**
+- `npm run test:wa-db`: **15/15 PASS** (تحقق كامل من `UPDATE` / `DELETE` / `TRUNCATE` و 16 ترحيلاً و 37 جدولاً)
+- `npm run test:http`: **15/15 PASS**
+- `npm run test:wa-http`: **7/7 PASS**
+- `npm run verify:ddia`: **PASS** (`idx_messages_org_ext_status` `0.036 ms`, `idx_conversations_org_channel_last` `0.043 ms`, Scoped ACK `0.350 ms`)
+- `npm run verify:wa-ddia`: **PASS** (`0.039 ms`, `0.063 ms`, `0.015 ms`, `0.048 ms`)
+- `npm run verify:quickstart`: **PASS** (PG `180006`, 37 جدولاً, Startup RSS **44.7 MB** < 80 MB, Baileys lazy-loaded, SIGTERM clean exit `0`)
+
+### 3. سجل أدلة REA CLI الساكنة (2026-12-25 — تحضير Spec 003 و Spec 004)
+*(أدلة ساكنة structure-only على نسخ المراجع النظيفة تحت `_references/`؛ لا تثبت التنفيذ الحي وقت التشغيل، ومحفوظة خارج Git)*
+
+| المرجع المحلل | Parent Evidence ID | Root SHA-256 | ملفات محللة | إخفاقات Parse |
+| --- | --- | --- | --- | --- |
+| `ms-crm/src` (كود المشروع الحالي) | `ev_26ab3a0c82f2a05d4bb7c0afd83aba9422e11298055b380710792eb6aaec457c` | `09b5474229a7b13ff0d8b2f41e4371d2cf4ff38f34b592d25adc0d9ecc334445` | 89 JS (91 relevant) | 0 |
+| `_references/cognee/cognee-frontend/src` | `ev_dc4ac5b73948b866b3df49ca56ba5af9ecdc5d42daf687796b0022d9db6e308c` | `c9ccb4c40500dd536c5f5c0c5f10a62de1cf69c0bff638766225c5756300c55d` | 795 | 0 |
+| `_references/openwa/src/engine` | `ev_1e605d709592588727423745341c2ee0f4de4479389e907093b7fd67d8a38d5e` | `d5fc00e78ee0783f0ef500506e71611951d39b4ce20b81cc5421d540479dfec2` | 180 | 0 |
+| `_references/openwa/src/modules/message` | `ev_8668972714f4b11253892b6a3e2114810ba0ffffb11a831a13a7996609d27caa` | `6d4f9df8bf99894ffa876a87f167ab791fe4cce27b2613ab65d1c88f3f45b739` | 55 | 0 |
+| `_references/vocero-crm/src/app/(app)` | `ev_dd2108a66eda9f1c9af0dc6080ab240e8b324d85a4ffb23a53d5436024c2c078` | `eb7e5f34ebcb485c03f237cc797e5dfc3657602e1a2cccad4076431d31a0870e` | 26 | 0 |
+
+### 4. حالة رسم المعرفة Graphify (مع `tree-sitter-sql` مفعّل)
+- **العقد (Nodes):** **853 عقدة** (شاملة جداول SQL ومخططات `crm`/`wa_engine`/`memory`)
+- **الحواف (Edges):** **1,693 حافة** (98% `EXTRACTED`، 2% `INFERRED`، 0% `AMBIGUOUS`)
+- **المجتمعات (Communities):** **66 مجتمعاً**
+- **الملفات المولدة:** `graphify-out/graph.html`, `graphify-out/graph.json`, `graphify-out/GRAPH_REPORT.md`
+

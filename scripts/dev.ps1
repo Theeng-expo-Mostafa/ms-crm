@@ -41,12 +41,15 @@ if ($LASTEXITCODE -ne 0) {
     Write-Error "Migration failed with exit code $LASTEXITCODE"
 }
 
-# 3. Run Test Seed
+# 3. Run Test Seed against isolated test DB
 Write-Host "[dev] Checking test seeds..." -ForegroundColor Cyan
-$env:MS_CRM_ENV = "development"
+$prevEnv = $env:MS_CRM_ENV
+$env:MS_CRM_ENV = "test"
 node scripts/seed-test.js
-if ($LASTEXITCODE -ne 0) {
-    Write-Error "Seeding failed with exit code $LASTEXITCODE"
+$seedExit = $LASTEXITCODE
+if ($prevEnv) { $env:MS_CRM_ENV = $prevEnv } else { $env:MS_CRM_ENV = "development" }
+if ($seedExit -ne 0) {
+    Write-Error "Seeding failed with exit code $seedExit"
 }
 
 # 4. Launch Hono Server
