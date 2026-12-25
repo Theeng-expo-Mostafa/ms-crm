@@ -3,8 +3,8 @@
 **المشروع:** `MS - CRM` (Enterprise Unified AI-Agent & CRM Modular Monolith)  
 **المالك المشرف:** الأستاذ مصطفى السيد  
 **مسار العمل:** `E:\web site + n8n\WhatsApp\MS - CRM`  
-**تاريخ التحديث:** 2026-11-22  
-**المرحلة الحالية:** **Spec 002 (WhatsApp Engine & Gateway Architecture) — مكتملة ومحققة 100% بالكامل (البوابات G1 و G2 و G3 و G4: المهام T001 → T055 منجزة بالكامل ومثبتة بـ 81 اختباراً آلياً ناجحاً بصفر أخطاء). النظام مقفل وجاهز للاعتماد من الأستاذ مصطفى.**
+**تاريخ التحديث:** 2026-12-25  
+**المرحلة الحالية:** **Spec 003 (Reference Cloning & Blueprint — `vocero-crm v2.18.0`, `OpenWA v0.41.5`, `Cognee v1.6.19`) مكتملة على فرع `agent/spec-003-reference-cloning` تحت الدستور `v1.1.0` (DDIA + Clean Architecture). `n8n-workflows/` مؤجل إلى Spec 007. جاهز للانتقال إلى Spec 004.**
 
 ---
 
@@ -393,4 +393,53 @@
 - **الحواف (Edges):** **1,693 حافة** (98% `EXTRACTED`، 2% `INFERRED`، 0% `AMBIGUOUS`)
 - **المجتمعات (Communities):** **66 مجتمعاً**
 - **الملفات المولدة:** `graphify-out/graph.html`, `graphify-out/graph.json`, `graphify-out/GRAPH_REPORT.md`
+
+---
+
+## [SPEC_003_REFERENCE_CLONING_BLUEPRINT] (2026-12-25 — Branch `agent/spec-003-reference-cloning`)
+
+### 1. الحوكمة والدستور (`v1.1.0`)
+- تم تعديل [`.specify/memory/constitution.md`](file:///home/antigravity/Theeng-expo-Mostafa/ms-crm/.specify/memory/constitution.md) من `1.0.0` إلى **`1.1.0`**: ترسيخ `designing-data-intensive-applications` (DDIA) كمرجع أساسي أول لتصميم وتطور مخططات PostgreSQL `18.6` بجانب `clean-architecture`، والسماح بتوسعة إضافية للأمام فقط (`016+`)، واعتماد وضع التشغيل المؤقت المعزول للمراجع داخل `_references/` (مُتجاهلة في Git).
+- تم تحديث `.agents/skills/ms-crm-dev-workflow/SKILL.md` و`/home/antigravity/env-setup.sh`.
+
+### 2. أحدث نسخ المراجع (`_references/` — Gitignored) + `REA CLI v2`
+| المرجع | الإصدار / SHA | Parent Evidence ID | ملفات محللة | عقد AST | Findings | Parse Failures |
+|---|---|---|---:|---:|---:|---:|
+| `vocero-crm/src/lib/db` | `v2.18.0` (`1ec8aa5d`) | `ev_50104c6e4d5024e90a5a67d2c53141f34e7df8b973e75c959a4569d812205ed6` | 4 | 7,500 | 8 | 0 |
+| `vocero-crm/src/app/(app)` | `v2.18.0` (`1ec8aa5d`) | `ev_ddf45fddec429fca0ef3a8c5cf3f60f14885e836c0e388d9d0448628e36b3545` | 26 | 2,015 | 117 | 0 |
+| `vocero-crm/src/app/api` | `v2.18.0` (`1ec8aa5d`) | `ev_757cce38594d187c9879796960dcaae1b64cdcf520e6145c46e318b654947684` | 166 | 32,577 | 642 | 0 |
+| `openwa/src/engine` | `v0.41.5` (`1442e1b0`) | `ev_8f3fda0dcf149f159c54759d87a10a13f784acc88b6f2fb0fd48280c8103d232` | 347 | 882,454 | 2,518 | 0 |
+| `openwa/dashboard/src/pages` | `v0.41.5` (`1442e1b0`) | `ev_7e68ea3064c8ab55461a71070a2d5cc9c5d3bf3d78b617c8650b5ab044d0e49b` | 86 | 299,481 | 1,399 | 0 |
+| `cognee-frontend/src/app/(graph)` | `v1.6.19` (`8cbd05c`) | `ev_073a55832a79ae6418417d05e933a1adf8a3008821bec48eb20d8a29977cf184` | 6 | 3,016 | 18 | 0 |
+| `cognee-frontend/src/app/(app)` | `v1.6.19` (`8cbd05c`) | `ev_9c8b0f0f08e5b034ea5e33eadf8590383f8cc3e77bfcabf56f970fc6c28c32a6` | 186 | 156,509 | 748 | 0 |
+
+- **`vocero-crm v2.18.0`:** 46 جدول Drizzle (مُحققة في `vocero_ref_db`).
+- **`OpenWA v0.41.5`:** 24 كيان TypeORM (`26 openwa.sqlite` + `7 main.sqlite`) و`openapi.json` (`166 paths`, `240 schemas`).
+- **`Cognee v1.6.19`:** محرك Canvas 2D نقي (`cognee-frontend/src/modules/business/canvas/`).
+- **`n8n-workflows`:** مؤجل إلى **Spec 007** بانتظار النسخ المحدّثة (FB+IG).
+
+### 3. اللقطات البصرية الموثقة (`_references/ui-screenshots/` — Gitignored)
+- `vocero-inbox.png` (`312K`) — صندوق الوارد ثلاثي الأعمدة بعد `pnpm seed:demo`.
+- `vocero-agent-lab.png` (`131K`) — صفحة `/agent` (استوديو الوكيل والقدرات وقاعدة المعرفة).
+- `cognee-dashboard.png` (`84K`) — واجهة Cognee v1.6.19 (Fixture API قراءة فقط على `127.0.0.1:8000`؛ تم توثيق أن البطاقات المحلية Cloud-upsell وستُبنى ببيانات PG حقيقية في MS-CRM).
+- `cognee-canvas-mindmap.png` (`204K`) — محرك HTML5 Canvas 2D Mindmap (`Cluster Hulls`, `Minimap`, `Inspector`).
+- `openwa-login.png` (`46K`) — شاشة الدخول `v0.41.5 · 20261225` (حُجب `POST /api/auth/session` في الـ Proxy الرملي بـ `403` قبل وصوله لـ OpenWA؛ موثّق بشفافية ومغطّى عبر REA و`openapi.json`).
+
+### 4. ملفات Spec 003 (`specs/003-reference-cloning-analysis/`)
+- `spec.md`, `research.md`, `data-model.md` (DDIA-Primary)، `contracts/api.md` (Clean Architecture Ports)، `contracts/ui.md`, `plan.md`, `tasks.md`, `quickstart.md`, `checklists/requirements-quality.md`.
+- **حالة قاعدة البيانات:** لم يُعدّل `src/` ولم يُضَف أي ترحيل SQL جديد (**16 ترحيلاً `000`–`015` — 37 جدولاً أساسياً**).
+
+### 5. التحقق الكامل وGraphify (2026-12-25)
+- `npm run check`: **PASS** (`0` errors)
+- `npm run test:unit`: **29/29 PASS** | `test:db`: **15/15 PASS** | `test:wa-db`: **15/15 PASS** | `test:http`: **15/15 PASS** | `test:wa-http`: **7/7 PASS** (**81/81 إجمالي — 0 فشل**)
+- `npm run verify:quickstart`: **PASS** (PG `180006`, 37 جدولاً, Startup RSS **44.3 MB** < 80 MB, clean SIGTERM exit `0`)
+- `env-setup.sh`: **PASS** (exit `0`)
+- **Graphify (`graphify update .`):** **933 nodes · 1,767 edges · 75 communities** (`98% EXTRACTED`, `2% INFERRED`, `0% AMBIGUOUS`)
+
+### 6. خارطة البناء التالية
+1. **Spec 004:** `Cognee v1.6.19` الذاكرة والمعرفة + `vector_index_outbox` + 7 شاشات منها HTML5 Canvas 2D Mindmap (`016`–`017`).
+2. **Spec 005:** `OpenWA v0.41.5` ربط Baileys/Meta الحقيقي + LID/Idempotency/Batches/Outbox + ترقية الـ 11 شاشة (`018`).
+3. **Spec 006:** `vocero-crm v2.18.0` تكافؤ الـ CRM الكامل (`/inbox` ثلاثي الأعمدة، `/agent`, `/lab`, `/settings/*`, `/bookings`, `/results`) + الصقل البصري (`gsap`, `fonts/`, `/favicon.ico`, شارة SSE) (`019`–`020`).
+4. **Spec 007 (مؤجل):** `n8n-workflows` (عقل الوكيل، البافر، Watchdog، ومستورد العمليات) بعد إرفاق النسخ المحدّثة.
+
 
