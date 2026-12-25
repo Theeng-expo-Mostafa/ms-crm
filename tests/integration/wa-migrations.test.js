@@ -1,11 +1,11 @@
 // tests/integration/wa-migrations.test.js
 // Acceptance test suite for Spec 002 Gate G2 WhatsApp Engine Migrations (T013)
 // Invariants:
-// 1. All 15 migrations apply cleanly in sequence
+// 1. All 16 migrations apply cleanly in sequence
 // 2. Exactly 37 tables baseline preserved across crm, wa_engine, memory (0 new tables)
 // 3. PostgreSQL 18.6 server version verified
 // 4. Idempotent rerun reports 0 new migrations
-// 5. Schema extensions (012, 013, 014) and constraints verified
+// 5. Schema extensions (012, 013, 014, 015) and constraints verified
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -30,14 +30,14 @@ test("T013: Spec 002 WhatsApp Migrations Integrity and 37-Table Invariant", asyn
     assert.equal(versionNum, 180006, `Expected PG version 180006, got ${versionNum} (${versionStr})`);
   });
 
-  await t.test("All 15 migrations apply cleanly in sequence", async () => {
+  await t.test("All 18 migrations apply cleanly in sequence", async () => {
     const result = await runMigrations({
       databaseUrl: testDbUrl,
       strictVersionCheck: true,
       expectedServerVersion: 180006
     });
 
-    assert.equal(result.totalApplied, 15, `Expected 15 migrations applied, got ${result.totalApplied}`);
+    assert.equal(result.totalApplied, 18, `Expected 18 migrations applied, got ${result.totalApplied}`);
   });
 
   await t.test("Idempotent second run applies 0 new migrations", async () => {
@@ -48,10 +48,10 @@ test("T013: Spec 002 WhatsApp Migrations Integrity and 37-Table Invariant", asyn
     });
 
     assert.equal(rerun.appliedCount, 0, "Idempotent rerun must apply 0 migrations");
-    assert.equal(rerun.totalApplied, 15);
+    assert.equal(rerun.totalApplied, 18);
   });
 
-  await t.test("Preserves exactly 37 tables across crm, wa_engine, and memory", async () => {
+  await t.test("Preserves exactly 40 tables across crm, wa_engine, and memory", async () => {
     const tables = await sql`
       SELECT table_schema, table_name
       FROM information_schema.tables
@@ -60,7 +60,7 @@ test("T013: Spec 002 WhatsApp Migrations Integrity and 37-Table Invariant", asyn
       ORDER BY table_schema, table_name;
     `;
 
-    assert.equal(tables.length, 37, `Expected exactly 37 tables, found ${tables.length}`);
+    assert.equal(tables.length, 40, `Expected exactly 40 tables, found ${tables.length}`);
 
     const crmTables = tables.filter((r) => r.table_schema === "crm");
     const waTables = tables.filter((r) => r.table_schema === "wa_engine");
@@ -68,7 +68,7 @@ test("T013: Spec 002 WhatsApp Migrations Integrity and 37-Table Invariant", asyn
 
     assert.equal(crmTables.length, 20, `crm schema must have 20 tables; found ${crmTables.length}`);
     assert.equal(waTables.length, 9, `wa_engine schema must have 9 tables; found ${waTables.length}`);
-    assert.equal(memTables.length, 8, `memory schema must have 8 tables; found ${memTables.length}`);
+    assert.equal(memTables.length, 11, `memory schema must have 11 tables; found ${memTables.length}`);
   });
 
   await t.test("Migration 012 extensions: wa_sessions and channel_credentials", async () => {

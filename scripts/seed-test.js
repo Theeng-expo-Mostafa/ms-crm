@@ -171,6 +171,133 @@ async function main() {
           VALUES (${t.booking.id}, ${t.id}, ${t.contact.id}, ${t.booking.title}, ${tomorrow}, ${tomorrowEnd}, 'scheduled')
           ON CONFLICT (id) DO UPDATE SET status = 'scheduled';
         `;
+
+        // 10. Spec 004 Memory & GraphRAG realistic bilingual seeds (idempotent via deterministic UUIDs)
+        const pfx = t.id.slice(0, 8);
+        const ds1Id = `${pfx}-7777-1111-1111-000000000001`;
+        const ds2Id = `${pfx}-7777-1111-1111-000000000002`;
+        const doc1Id = `${pfx}-7777-2222-1111-000000000001`;
+        const doc2Id = `${pfx}-7777-2222-1111-000000000002`;
+        const ch1Id = `${pfx}-7777-3333-1111-000000000001`;
+        const ch2Id = `${pfx}-7777-3333-1111-000000000002`;
+        const ch3Id = `${pfx}-7777-3333-1111-000000000003`;
+        const run1Id = `${pfx}-7777-4444-1111-000000000001`;
+        const run2Id = `${pfx}-7777-4444-1111-000000000002`;
+
+        await tx`
+          INSERT INTO memory.datasets (id, organization_id, name, description, processing_status, updated_at)
+          VALUES
+            (${ds1Id}, ${t.id}, ${t.slug === "acme-corp" ? "سياسات المبيعات والدعم (Sales KB)" : "R&D Engineering Handbook"}, ${t.slug === "acme-corp" ? "قاعدة معرفة ثنائية اللغة لباقات الخوادم وواتساب وSLA" : "Core technical specifications and security playbooks"}, 'ready', NOW()),
+            (${ds2Id}, ${t.id}, ${t.slug === "acme-corp" ? "دليل المنتجات والأسعار (Catalog)" : "Vendor Operations"}, ${t.slug === "acme-corp" ? "تفاصيل التسعير وعروض الشركات والضمان" : "Supplier SLAs and procurement policies"}, 'ready', NOW() - interval '2 hours')
+          ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, processing_status = 'ready';
+        `;
+
+        await tx`
+          INSERT INTO memory.documents (id, organization_id, dataset_id, title, source_ref, mime_type, token_count, status)
+          VALUES
+            (${doc1Id}, ${t.id}, ${ds1Id}, ${t.slug === "acme-corp" ? "سياسة الاسترجاع وSLA" : "Enterprise SLA Spec"}, 'seed:sla-policy', 'text/markdown', 140, 'ready'),
+            (${doc2Id}, ${t.id}, ${ds2Id}, ${t.slug === "acme-corp" ? "باقات الخوادم السحابية 2026" : "Cloud Pricing Matrix"}, 'seed:cloud-pricing', 'text/markdown', 110, 'ready')
+          ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, status = 'ready';
+        `;
+
+        await tx`
+          INSERT INTO memory.document_chunks (id, organization_id, dataset_id, document_id, ordinal, body, token_count, embedding_version)
+          VALUES
+            (${ch1Id}, ${t.id}, ${ds1Id}, ${doc1Id}, 0, ${t.slug === "acme-corp" ? "سياسة الاسترجاع لباقة الأعمال عبر WhatsApp: استرداد كامل خلال 14 يوماً مع دعم فني SLA 99.9% عبر PostgreSQL ونسخ احتياطي يومي." : "Enterprise SLA guarantees 99.95% uptime with PostgreSQL 18 backups and 24/7 WhatsApp escalation support."}, 68, 'v1'),
+            (${ch2Id}, ${t.id}, ${ds1Id}, ${doc1Id}, 1, ${t.slug === "acme-corp" ? "يتم التصعيد الفوري لفريق المبيعات عند طلب العميل عرض سعر مخصص أو ربط API مع أنظمة CRM الداخلية." : "Escalate custom API integration inquiries directly to the Solutions Engineering team within 30 minutes."}, 72, 'v1'),
+            (${ch3Id}, ${t.id}, ${ds2Id}, ${doc2Id}, 0, ${t.slug === "acme-corp" ? "باقة الأعمال السحابية تبدأ من 490 دولار شهرياً وتشمل 3 قنوات WhatsApp وذاكرة GraphRAG معزولة لكل منظمة." : "Pro Cloud tier starts at $490/mo including 3 WhatsApp channels and tenant-isolated GraphRAG memory."}, 110, 'v1')
+          ON CONFLICT (id) DO UPDATE SET body = EXCLUDED.body, token_count = EXCLUDED.token_count;
+        `;
+
+        // Graph nodes (mix of document, chunk, entity, policy, value)
+        const nDoc = `${pfx}-7777-5555-1111-000000000001`;
+        const nCh1 = `${pfx}-7777-5555-1111-000000000002`;
+        const nWa = `${pfx}-7777-5555-1111-000000000003`;
+        const nSla = `${pfx}-7777-5555-1111-000000000004`;
+        const nPg = `${pfx}-7777-5555-1111-000000000005`;
+        const nOrg = `${pfx}-7777-5555-1111-000000000006`;
+        const nApi = `${pfx}-7777-5555-1111-000000000007`;
+        const nPrice = `${pfx}-7777-5555-1111-000000000008`;
+
+        await tx`
+          INSERT INTO memory.graph_nodes (id, organization_id, dataset_id, source_chunk_id, entity_type, label, node_kind, importance, properties)
+          VALUES
+            (${nDoc}, ${t.id}, ${ds1Id}, NULL, 'Document', ${t.slug === "acme-corp" ? "سياسة الاسترجاع وSLA" : "Enterprise SLA Spec"}, 'document', 0.9, ${tx.json({ documentId: doc1Id })}),
+            (${nCh1}, ${t.id}, ${ds1Id}, ${ch1Id}, 'Chunk', 'SLA Chunk #1', 'chunk', 0.45, ${tx.json({ documentId: doc1Id, ordinal: 0 })}),
+            (${nWa}, ${t.id}, ${ds1Id}, ${ch1Id}, 'Channel', 'WhatsApp', 'entity', 0.92, '{}'::jsonb),
+            (${nSla}, ${t.id}, ${ds1Id}, ${ch1Id}, 'Policy', 'Support Policy', 'entity', 0.88, '{}'::jsonb),
+            (${nPg}, ${t.id}, ${ds1Id}, ${ch1Id}, 'System', 'PostgreSQL', 'entity', 0.82, '{}'::jsonb),
+            (${nOrg}, ${t.id}, ${ds1Id}, ${ch2Id}, 'Organization', ${t.name}, 'entity', 0.95, '{}'::jsonb),
+            (${nApi}, ${t.id}, ${ds1Id}, ${ch2Id}, 'System', 'API Integration', 'entity', 0.78, '{}'::jsonb),
+            (${nPrice}, ${t.id}, ${ds2Id}, ${ch3Id}, 'Value', 'Pricing', 'entity', 0.86, '{}'::jsonb)
+          ON CONFLICT (id) DO UPDATE SET label = EXCLUDED.label, importance = EXCLUDED.importance;
+        `;
+
+        await tx`
+          INSERT INTO memory.graph_edges (organization_id, dataset_id, from_node_id, to_node_id, relation_type, edge_class, weight, explanation, provenance_document_id)
+          VALUES
+            (${t.id}, ${ds1Id}, ${nDoc}, ${nCh1}, 'has_chunk', 'structural', 1.0, 'Contains primary SLA section', ${doc1Id}),
+            (${t.id}, ${ds1Id}, ${nCh1}, ${nWa}, 'mentions', 'structural', 0.9, 'Mentions WhatsApp support channel', ${doc1Id}),
+            (${t.id}, ${ds1Id}, ${nCh1}, ${nSla}, 'mentions', 'structural', 0.9, 'Defines refund and SLA guarantees', ${doc1Id}),
+            (${t.id}, ${ds1Id}, ${nWa}, ${nSla}, 'enforces', 'semantic', 0.88, 'Support SLA applies to WhatsApp responses', ${doc1Id}),
+            (${t.id}, ${ds1Id}, ${nSla}, ${nPg}, 'backed_by', 'semantic', 0.82, 'Backup SLA relies on PostgreSQL 18', ${doc1Id}),
+            (${t.id}, ${ds1Id}, ${nPg}, ${nApi}, 'exposes', 'semantic', 0.76, 'Data exposed via tenant-scoped API', ${doc1Id}),
+            (${t.id}, ${ds1Id}, ${nApi}, ${nOrg}, 'serves', 'semantic', 0.91, 'Owned and operated by tenant organization', ${doc1Id}),
+            (${t.id}, ${ds1Id}, ${nOrg}, ${nWa}, 'operates', 'semantic', 0.94, 'Organization operates WhatsApp channel', ${doc1Id})
+          ON CONFLICT (organization_id, dataset_id, from_node_id, to_node_id, relation_type) DO NOTHING;
+        `;
+
+        // Pipeline runs
+        await tx`
+          INSERT INTO memory.pipeline_runs (id, organization_id, dataset_id, pipeline_type, status, chunks_processed, nodes_created, edges_created, tokens_used, duration_ms, created_at, completed_at)
+          VALUES
+            (${run1Id}, ${t.id}, ${ds1Id}, 'cognify', 'completed', 2, 7, 8, 140, 28, NOW() - interval '15 minutes', NOW() - interval '15 minutes' + interval '28 milliseconds'),
+            (${run2Id}, ${t.id}, ${ds2Id}, 'memify', 'completed', 1, 1, 0, 110, 14, NOW() - interval '2 hours', NOW() - interval '2 hours' + interval '14 milliseconds')
+          ON CONFLICT (id) DO UPDATE SET status = 'completed';
+        `;
+
+        // Vector index outbox (2 done, 1 pending so coverage shows 66.7%)
+        await tx`
+          INSERT INTO memory.vector_index_outbox (id, organization_id, dataset_id, document_id, chunk_id, embedding_version, op, state, attempts, lease_epoch, processed_at)
+          VALUES
+            (${pfx + "-7777-6666-1111-000000000001"}, ${t.id}, ${ds1Id}, ${doc1Id}, ${ch1Id}, 'v1', 'upsert', 'done', 1, 1, NOW()),
+            (${pfx + "-7777-6666-1111-000000000002"}, ${t.id}, ${ds1Id}, ${doc1Id}, ${ch2Id}, 'v1', 'upsert', 'done', 1, 1, NOW()),
+            (${pfx + "-7777-6666-1111-000000000003"}, ${t.id}, ${ds2Id}, ${doc2Id}, ${ch3Id}, 'v1', 'upsert', 'pending', 0, 0, NULL)
+          ON CONFLICT (id) DO NOTHING;
+        `;
+
+        // Pre-computed dataset_graph_metrics
+        await tx`
+          INSERT INTO memory.dataset_graph_metrics (organization_id, dataset_id, num_documents, num_chunks, num_nodes, num_edges, total_tokens, computed_at)
+          VALUES
+            (${t.id}, ${ds1Id}, 1, 2, 7, 8, 140, NOW()),
+            (${t.id}, ${ds2Id}, 1, 1, 1, 0, 110, NOW())
+          ON CONFLICT (organization_id, dataset_id) DO UPDATE SET
+            num_documents = EXCLUDED.num_documents,
+            num_chunks = EXCLUDED.num_chunks,
+            num_nodes = EXCLUDED.num_nodes,
+            num_edges = EXCLUDED.num_edges,
+            total_tokens = EXCLUDED.total_tokens,
+            computed_at = NOW();
+        `;
+
+        // Session turns with rich telemetry & traces
+        await tx`
+          INSERT INTO memory.session_turns (id, organization_id, conversation_id, ordinal, role, body, memory_state, cost, model_name, tokens_in, tokens_out, latency_ms, channel_prefix, trace, created_at)
+          VALUES
+            (${pfx + "-7777-8888-1111-000000000001"}, ${t.id}, ${t.conversation.id}, 0, 'user', ${t.slug === "acme-corp" ? "ما هي سياسة الاسترجاع لباقة الأعمال؟" : "What is the Enterprise SLA uptime target?"}, 'remember', 0.000120, 'gpt-4o-mini', 280, 0, 95, 'whatsapp', ${tx.json({ stage: "recall", query: "SLA", hits: 2 })}, NOW() - interval '10 minutes'),
+            (${pfx + "-7777-8888-1111-000000000002"}, ${t.id}, ${t.conversation.id}, 1, 'assistant', ${t.slug === "acme-corp" ? "باقة الأعمال تشمل استرداداً كاملاً خلال 14 يوماً ودعم SLA بنسبة 99.9%." : "Enterprise SLA provides 99.95% uptime backed by PostgreSQL 18."}, 'saved', 0.000380, 'gpt-4o-mini', 410, 160, 340, 'whatsapp', ${tx.json({ stage: "synthesize", engine: "postgres_fts_graph", citedChunks: [ch1Id], guardVerdict: "passed" })}, NOW() - interval '9 minutes')
+          ON CONFLICT (id) DO UPDATE SET trace = EXCLUDED.trace, memory_state = EXCLUDED.memory_state;
+        `;
+
+        // Procedural skills
+        await tx`
+          INSERT INTO memory.skills (id, organization_id, dataset_id, name, body, version, maintainer, tags, declared_tools, is_active, updated_at)
+          VALUES
+            (${pfx + "-7777-9999-1111-000000000001"}, ${t.id}, ${ds1Id}, ${t.slug === "acme-corp" ? "تأهيل عميل واتساب" : "SLA Escalation Triage"}, ${t.slug === "acme-corp" ? "1. تحقق من الميزانية والقطاع.\n2. ابحث في قاعدة المعرفة عن الباقة المناسبة.\n3. اعرض الموعد المتاح في التقويم." : "1. Check SLA tier.\n2. Recall runbook from GraphRAG.\n3. Route critical incidents to on-call."}, '1.2.0', ${t.user.displayName}, ARRAY['sales', 'whatsapp', 'ar'], ARRAY['memory.search', 'crm.lookup_contact'], true, NOW()),
+            (${pfx + "-7777-9999-1111-000000000002"}, ${t.id}, ${ds2Id}, ${t.slug === "acme-corp" ? "إعداد عرض سعر" : "Pricing Quote Guard"}, ${t.slug === "acme-corp" ? "تحقق من السعر المعتمد من PostgreSQL قبل إرسال أي رقم للعميل." : "Always verify unit pricing against the catalog record before sending."}, '1.0.0', ${t.user.displayName}, ARRAY['pricing', 'guard'], ARRAY['memory.search', 'guard.verify_numbers'], true, NOW())
+          ON CONFLICT (id) DO UPDATE SET body = EXCLUDED.body, version = EXCLUDED.version, is_active = true;
+        `;
       }
 
       await tx.unsafe("SET session_replication_role = 'origin';");
@@ -180,6 +307,7 @@ async function main() {
     console.log(" Seed completed successfully for two isolated tenants:");
     console.log(" Tenant 1: slug=acme-corp | email=alice@acme.com | pass=Password123!");
     console.log(" Tenant 2: slug=wayne-enterprises | email=bruce@wayne.com | pass=Password123!");
+    console.log(" Memory  : 2 datasets, 2 docs, 3 chunks, 8 graph nodes, 8 edges, 2 runs, 2 turns, 2 skills per tenant");
     console.log("====================================================");
   } finally {
     await sql.end({ timeout: 5 });

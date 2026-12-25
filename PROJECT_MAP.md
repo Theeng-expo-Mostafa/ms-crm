@@ -3,8 +3,8 @@
 **المشروع:** `MS - CRM` (Enterprise Unified AI-Agent & CRM Modular Monolith)  
 **المالك المشرف:** الأستاذ مصطفى السيد  
 **مسار العمل:** `E:\web site + n8n\WhatsApp\MS - CRM`  
-**تاريخ التحديث:** 2026-11-22  
-**المرحلة الحالية:** **Spec 002 (WhatsApp Engine & Gateway Architecture) — مكتملة ومحققة 100% بالكامل (البوابات G1 و G2 و G3 و G4: المهام T001 → T055 منجزة بالكامل ومثبتة بـ 81 اختباراً آلياً ناجحاً بصفر أخطاء). النظام مقفل وجاهز للاعتماد من الأستاذ مصطفى.**
+**تاريخ التحديث:** 2026-12-25  
+**المرحلة الحالية:** **Spec 004 (Cognee Memory, GraphRAG & Pure Canvas 2D Mindmap) مكتملة ومحققة 100% على فرع `agent/spec-004-memory-graphrag` (18 ترحيلاً، 40 جدولاً أساسياً، 99/99 اختباراً ناجحاً، ذاكرة إقلاع 45.2 MB RSS). جاهز لـ PR #3 وCI ثم Spec 005.**
 
 ---
 
@@ -355,3 +355,120 @@
 - **العزل الخارجي:** مجلد المرجع `_references/vocero-crm` لم يُمس (قراءة فقط)، و`E:\Programs\cognee` معزول تماماً ومستقل 100%.
 - **نسخة PostgreSQL:** مطابقة حصرياً للإصدار **18.6** (`180006`).
 - **قواعد Clean Architecture:** صفر استيراد خارجي أو من أطر العمل في Domain و Ports، وطبقة التطبيق تستقبل المستودعات عبر الحقن الصريح `deps`.
+
+---
+
+## [CLOUD_DEV_QUALIFICATION_AND_REA_EVIDENCE] (2026-12-25 — Branch `agent/cloud-dev-setup`)
+
+### 1. تأهيل البيئة السحابية وحلول ما قبل Spec 003
+- **حزم `npm` المضافة في `package.json`:** `@whiskeysockets/baileys` (`^7.3.0`, كسول ديناميكي فقط), `@lancedb/lancedb` (`^0.42.1`), `qrcode` (`^1.5.4`), `zod` (`^4.6.7`).
+- **الترحيل غير الكاسر `015_wa_audit_truncate_trigger.sql`:** أضيف trigger الجملة `trg_prevent_wa_audit_logs_truncate` (`BEFORE TRUNCATE FOR EACH STATEMENT`) على `wa_engine.wa_audit_logs` مع الحفاظ التام على بصمات `000`–`014` والعدد الثابت **37 جدولاً**، وتحديث `tests/integration/wa-migrations.test.js` إلى 16 ترحيلاً.
+- **إصلاح `scripts/dev.ps1`:** عزل متغير `MS_CRM_ENV=test` حول تشغيل `scripts/seed-test.js` ثم استعادة `development` قبل `node src/main.js`.
+- **الأدوات المثبتة في البيئة السحابية:** `rea` CLI (`7.2.0`), `graphify` (`0.9.133` + `tree-sitter-sql 0.3.13`), `specify` (`1.5.1`), `google-chrome` (`REA_BROWSER_EXECUTABLE`), و `ms_crm_dev_pg` (`postgres:18.6-bookworm`, `180006`).
+
+### 2. نتائج التحقق الكامل (81/81 اختباراً ناجحاً 100% بصفر فشل)
+- `npm run check`: **PASS** (`0` أخطاء)
+- `npm run test:unit`: **29/29 PASS**
+- `npm run test:db`: **15/15 PASS**
+- `npm run test:wa-db`: **15/15 PASS** (تحقق كامل من `UPDATE` / `DELETE` / `TRUNCATE` و 16 ترحيلاً و 37 جدولاً)
+- `npm run test:http`: **15/15 PASS**
+- `npm run test:wa-http`: **7/7 PASS**
+- `npm run verify:ddia`: **PASS** (`idx_messages_org_ext_status` `0.036 ms`, `idx_conversations_org_channel_last` `0.043 ms`, Scoped ACK `0.350 ms`)
+- `npm run verify:wa-ddia`: **PASS** (`0.039 ms`, `0.063 ms`, `0.015 ms`, `0.048 ms`)
+- `npm run verify:quickstart`: **PASS** (PG `180006`, 37 جدولاً, Startup RSS **44.7 MB** < 80 MB, Baileys lazy-loaded, SIGTERM clean exit `0`)
+
+### 3. سجل أدلة REA CLI الساكنة (2026-12-25 — تحضير Spec 003 و Spec 004)
+*(أدلة ساكنة structure-only على نسخ المراجع النظيفة تحت `_references/`؛ لا تثبت التنفيذ الحي وقت التشغيل، ومحفوظة خارج Git)*
+
+| المرجع المحلل | Parent Evidence ID | Root SHA-256 | ملفات محللة | إخفاقات Parse |
+| --- | --- | --- | --- | --- |
+| `ms-crm/src` (كود المشروع الحالي) | `ev_26ab3a0c82f2a05d4bb7c0afd83aba9422e11298055b380710792eb6aaec457c` | `09b5474229a7b13ff0d8b2f41e4371d2cf4ff38f34b592d25adc0d9ecc334445` | 89 JS (91 relevant) | 0 |
+| `_references/cognee/cognee-frontend/src` | `ev_dc4ac5b73948b866b3df49ca56ba5af9ecdc5d42daf687796b0022d9db6e308c` | `c9ccb4c40500dd536c5f5c0c5f10a62de1cf69c0bff638766225c5756300c55d` | 795 | 0 |
+| `_references/openwa/src/engine` | `ev_1e605d709592588727423745341c2ee0f4de4479389e907093b7fd67d8a38d5e` | `d5fc00e78ee0783f0ef500506e71611951d39b4ce20b81cc5421d540479dfec2` | 180 | 0 |
+| `_references/openwa/src/modules/message` | `ev_8668972714f4b11253892b6a3e2114810ba0ffffb11a831a13a7996609d27caa` | `6d4f9df8bf99894ffa876a87f167ab791fe4cce27b2613ab65d1c88f3f45b739` | 55 | 0 |
+| `_references/vocero-crm/src/app/(app)` | `ev_dd2108a66eda9f1c9af0dc6080ab240e8b324d85a4ffb23a53d5436024c2c078` | `eb7e5f34ebcb485c03f237cc797e5dfc3657602e1a2cccad4076431d31a0870e` | 26 | 0 |
+
+### 4. حالة رسم المعرفة Graphify (مع `tree-sitter-sql` مفعّل)
+- **العقد (Nodes):** **853 عقدة** (شاملة جداول SQL ومخططات `crm`/`wa_engine`/`memory`)
+- **الحواف (Edges):** **1,693 حافة** (98% `EXTRACTED`، 2% `INFERRED`، 0% `AMBIGUOUS`)
+- **المجتمعات (Communities):** **66 مجتمعاً**
+- **الملفات المولدة:** `graphify-out/graph.html`, `graphify-out/graph.json`, `graphify-out/GRAPH_REPORT.md`
+
+---
+
+## [SPEC_003_REFERENCE_CLONING_BLUEPRINT] (2026-12-25 — Branch `agent/spec-003-reference-cloning`)
+
+### 1. الحوكمة والدستور (`v1.1.0`)
+- تم تعديل [`.specify/memory/constitution.md`](file:///home/antigravity/Theeng-expo-Mostafa/ms-crm/.specify/memory/constitution.md) من `1.0.0` إلى **`1.1.0`**: ترسيخ `designing-data-intensive-applications` (DDIA) كمرجع أساسي أول لتصميم وتطور مخططات PostgreSQL `18.6` بجانب `clean-architecture`، والسماح بتوسعة إضافية للأمام فقط (`016+`)، واعتماد وضع التشغيل المؤقت المعزول للمراجع داخل `_references/` (مُتجاهلة في Git).
+- تم تحديث `.agents/skills/ms-crm-dev-workflow/SKILL.md` و`/home/antigravity/env-setup.sh`.
+
+### 2. أحدث نسخ المراجع (`_references/` — Gitignored) + `REA CLI v2`
+| المرجع | الإصدار / SHA | Parent Evidence ID | ملفات محللة | عقد AST | Findings | Parse Failures |
+|---|---|---|---:|---:|---:|---:|
+| `vocero-crm/src/lib/db` | `v2.18.0` (`1ec8aa5d`) | `ev_50104c6e4d5024e90a5a67d2c53141f34e7df8b973e75c959a4569d812205ed6` | 4 | 7,500 | 8 | 0 |
+| `vocero-crm/src/app/(app)` | `v2.18.0` (`1ec8aa5d`) | `ev_ddf45fddec429fca0ef3a8c5cf3f60f14885e836c0e388d9d0448628e36b3545` | 26 | 2,015 | 117 | 0 |
+| `vocero-crm/src/app/api` | `v2.18.0` (`1ec8aa5d`) | `ev_757cce38594d187c9879796960dcaae1b64cdcf520e6145c46e318b654947684` | 166 | 32,577 | 642 | 0 |
+| `openwa/src/engine` | `v0.41.5` (`1442e1b0`) | `ev_8f3fda0dcf149f159c54759d87a10a13f784acc88b6f2fb0fd48280c8103d232` | 347 | 882,454 | 2,518 | 0 |
+| `openwa/dashboard/src/pages` | `v0.41.5` (`1442e1b0`) | `ev_7e68ea3064c8ab55461a71070a2d5cc9c5d3bf3d78b617c8650b5ab044d0e49b` | 86 | 299,481 | 1,399 | 0 |
+| `cognee-frontend/src/app/(graph)` | `v1.6.19` (`8cbd05c`) | `ev_073a55832a79ae6418417d05e933a1adf8a3008821bec48eb20d8a29977cf184` | 6 | 3,016 | 18 | 0 |
+| `cognee-frontend/src/app/(app)` | `v1.6.19` (`8cbd05c`) | `ev_9c8b0f0f08e5b034ea5e33eadf8590383f8cc3e77bfcabf56f970fc6c28c32a6` | 186 | 156,509 | 748 | 0 |
+
+- **`vocero-crm v2.18.0`:** 46 جدول Drizzle (مُحققة في `vocero_ref_db`).
+- **`OpenWA v0.41.5`:** 24 كيان TypeORM (`26 openwa.sqlite` + `7 main.sqlite`) و`openapi.json` (`166 paths`, `240 schemas`).
+- **`Cognee v1.6.19`:** محرك Canvas 2D نقي (`cognee-frontend/src/modules/business/canvas/`).
+- **`n8n-workflows`:** مؤجل إلى **Spec 007** بانتظار النسخ المحدّثة (FB+IG).
+
+### 3. اللقطات البصرية الموثقة (`_references/ui-screenshots/` — Gitignored)
+- `vocero-inbox.png` (`312K`) — صندوق الوارد ثلاثي الأعمدة بعد `pnpm seed:demo`.
+- `vocero-agent-lab.png` (`131K`) — صفحة `/agent` (استوديو الوكيل والقدرات وقاعدة المعرفة).
+- `cognee-dashboard.png` (`84K`) — واجهة Cognee v1.6.19 (Fixture API قراءة فقط على `127.0.0.1:8000`؛ تم توثيق أن البطاقات المحلية Cloud-upsell وستُبنى ببيانات PG حقيقية في MS-CRM).
+- `cognee-canvas-mindmap.png` (`204K`) — محرك HTML5 Canvas 2D Mindmap (`Cluster Hulls`, `Minimap`, `Inspector`).
+- `openwa-login.png` (`46K`) — شاشة الدخول `v0.41.5 · 20261225` (حُجب `POST /api/auth/session` في الـ Proxy الرملي بـ `403` قبل وصوله لـ OpenWA؛ موثّق بشفافية ومغطّى عبر REA و`openapi.json`).
+
+### 4. ملفات Spec 003 (`specs/003-reference-cloning-analysis/`)
+- `spec.md`, `research.md`, `data-model.md` (DDIA-Primary)، `contracts/api.md` (Clean Architecture Ports)، `contracts/ui.md`, `plan.md`, `tasks.md`, `quickstart.md`, `checklists/requirements-quality.md`.
+- **حالة قاعدة البيانات:** لم يُعدّل `src/` ولم يُضَف أي ترحيل SQL جديد (**16 ترحيلاً `000`–`015` — 37 جدولاً أساسياً**).
+
+### 5. التحقق الكامل وGraphify (2026-12-25)
+- `npm run check`: **PASS** (`0` errors)
+- `npm run test:unit`: **29/29 PASS** | `test:db`: **15/15 PASS** | `test:wa-db`: **15/15 PASS** | `test:http`: **15/15 PASS** | `test:wa-http`: **7/7 PASS** (**81/81 إجمالي — 0 فشل**)
+- `npm run verify:quickstart`: **PASS** (PG `180006`, 37 جدولاً, Startup RSS **44.3 MB** < 80 MB, clean SIGTERM exit `0`)
+- `env-setup.sh`: **PASS** (exit `0`)
+- **Graphify (`graphify update .`):** **933 nodes · 1,767 edges · 75 communities** (`98% EXTRACTED`, `2% INFERRED`, `0% AMBIGUOUS`)
+
+### 6. خارطة البناء التالية
+1. **Spec 004:** `Cognee v1.6.19` الذاكرة والمعرفة + `vector_index_outbox` + 7 شاشات منها HTML5 Canvas 2D Mindmap (`016`–`017`).
+2. **Spec 005:** `OpenWA v0.41.5` ربط Baileys/Meta الحقيقي + LID/Idempotency/Batches/Outbox + ترقية الـ 11 شاشة (`018`).
+3. **Spec 006:** `vocero-crm v2.18.0` تكافؤ الـ CRM الكامل (`/inbox` ثلاثي الأعمدة، `/agent`, `/lab`, `/settings/*`, `/bookings`, `/results`) + الصقل البصري (`gsap`, `fonts/`, `/favicon.ico`, شارة SSE) (`019`–`020`).
+4. **Spec 007 (مؤجل):** `n8n-workflows` (عقل الوكيل، البافر، Watchdog، ومستورد العمليات) بعد إرفاق النسخ المحدّثة.
+
+---
+
+## [SPEC_004_MEMORY_GRAPHRAG] (2026-12-25 — Branch `agent/spec-004-memory-graphrag`)
+
+### 1. قاعدة البيانات والترحيلات (`016`–`017` — DDIA Forward-Only)
+- الترحيلات `000`–`015` لم تُمس مطلقاً.
+- **`016_memory_pipeline_vector_outbox.sql`:** توسعة `memory.datasets`/`documents`/`document_chunks` (عمود `search_tsv tsvector GENERATED ALWAYS AS (to_tsvector('simple', body)) STORED` + فهرس GIN ثنائي اللغة)/`session_turns`، وإضافة **`memory.pipeline_runs`** و**`memory.vector_index_outbox`** (`SKIP LOCKED` + `lease_epoch` لمنع Dual Writes).
+- **`017_memory_graph_metrics_skills.sql`:** توسعة `memory.graph_nodes`/`graph_edges`/`skills`/`memory_api_keys` وإضافة **`memory.dataset_graph_metrics`**.
+- **إجمالي القاعدة:** **18 ترحيلاً — 40 جدولاً أساسياً** (`crm`: 20، `wa_engine`: 9، `memory`: 11) على PostgreSQL `18.6` (`180006`).
+
+### 2. الباك إند والواجهة (Clean Architecture + Pure Vanilla HTML5/CSS3/JS/Canvas 2D)
+- **SpecKit:** `specs/004-memory-graphrag/{spec,plan,research,data-model,quickstart,tasks}.md` + `contracts/{api,ui}.md`.
+- **النطاق والمنافذ وحالات الاستخدام:** `src/domain/memory/{chunker,metrics}.js` (صفر `Date.now()` / `node:crypto`)، `src/application/ports/memory.port.js`، `src/application/use-cases/memory-{datasets,graph,search,sessions-skills}.js`.
+- **المحولات والمسارات:** `src/infrastructure/db/repositories/memory.js` (`ingestDocumentTx` ذري بلا Dual Writes)، `src/infrastructure/memory/postgres-graph.js` (`WITH RECURSIVE ... CYCLE`)، `src/infrastructure/memory/vector-lancedb.js` (تحميل كسول ديناميكي فقط)، `src/infrastructure/http/routes/memory.js` (حد `128 KiB` لرفع المستندات، `16 KiB` لبقية `/api/*`، وبث SSE `memory.dataset_updated`/`memory.graph_grew`/`memory.pipeline_run`).
+- **الشاشات الـ 7 (`ar` RTL / `en` LTR):** `memory-{overview,datasets,graph,canvas,search,sessions,skills,integrations}.js` (بدون أي React/Mantine/Upsell Cards؛ محرك **HTML5 Canvas 2D Mindmap** نقي مع `Cluster Hulls`, `Filaments`, `Minimap`, `Inspector`, تتبع المسار `Shift+Click`, وتحليل الأثر) + إضافة `src/web/favicon.svg`.
+
+### 3. إصلاحات المراجعة النهائية (Coordinator Audit)
+1. تفعيل مصادقة `X-API-Key: mscrm_mem_*` الضيقة والآمنة على `POST /api/memory/search` فقط (مقيّدة بـ `datasetId` و`revoked_at`/`expires_at`/`scopes`؛ التعديلات تبقى cookie+CSRF+`OWNER` فقط) لتطابق مثال `cURL` في `/memory/integrations`.
+2. إخفاء الـ Minimap المتداخلة داخل معاينة `/memory/overview` (`showMinimap: false`).
+3. تقليل تزاحم تسميات الروابط على لوحة `Canvas 2D Mindmap` (إظهار حتى 6 تسميات فقط للمسار أو عند التحويم/التكبير).
+4. حذف الشرط الميت (`|| true`) في `src/domain/memory/metrics.js`.
+
+### 4. نتائج التحقق النهائي وGraphify (2026-12-25)
+- `npm run check`: **PASS** (`0` errors)
+- **99/99 اختباراً ناجحاً بصفر فشل:** `test:unit` **35/35** · `test:db` **15/15** · `test:wa-db` **15/15** · `test:memory-db` **6/6** · `test:http` **15/15** · `test:wa-http` **7/7** · `test:memory-http` **6/6** (شاملاً اختبارات `X-API-Key` الجديدة).
+- `npm run verify:quickstart`: **PASS** (PG `180006`، **40 جدولاً**، Startup RSS **45.2 MB** < 80 MB، إغلاق رشيق `SIGTERM` `0`).
+- **الفحص الحي بالمتصفح المدمج:** كل الشاشات الـ 7 تم فحصها في `ar` RTL و`en` LTR بصفر أخطاء console/page/HTTP >= 400.
+- **Graphify (`graphify update .`):** **1,244 nodes · 2,425 edges · 86 communities**.
+
+

@@ -14,15 +14,21 @@
     "test:wa-db": "node --test tests/integration/wa-migrations.test.js tests/integration/wa-db.test.js",
     "test:http": "node --test tests/integration/http.test.js tests/integration/auth.test.js tests/integration/events.test.js",
     "test:wa-http": "node --test tests/integration/wa-http.test.js",
+    "test:memory-db": "node --test tests/integration/memory-db.test.js",
+    "test:memory-http": "node --test tests/integration/memory-http.test.js",
     "verify:ddia": "node scripts/verify-ddia.js",
     "verify:wa-ddia": "node scripts/verify-wa-ddia.js",
     "verify:quickstart": "node scripts/verify-quickstart.js"
   },
   "dependencies": {
     "@hono/node-server": "^1.13.8",
+    "@lancedb/lancedb": "^0.42.1",
+    "@whiskeysockets/baileys": "^7.3.0",
     "gsap": "^3.12.7",
     "hono": "^4.7.2",
-    "postgres": "^3.4.5"
+    "postgres": "^3.4.5",
+    "qrcode": "^1.5.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.13.9",

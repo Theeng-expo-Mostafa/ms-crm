@@ -4,8 +4,13 @@
 
 /**
  * @typedef {Object} InvalidationEvent
- * @property {'conversation' | 'pipeline'} resource
+ * @property {'conversation' | 'pipeline' | 'memory_dataset' | 'memory_graph' | 'memory_pipeline' | string} resource
  * @property {string} id
+ * @property {string} [action]
+ * @property {string} [datasetId]
+ * @property {string} [status]
+ * @property {number} [nodesCreated]
+ * @property {number} [edgesCreated]
  */
 
 export class EventsBus {
